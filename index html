@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Retail | Weekly Business Briefing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-card: rgba(15, 23, 42, 0.72);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(59, 130, 246, 0.45);
+      --cobalt: #3b82f6;
+      --teal: #14b8a6;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    /* Ambient Background Mesh & Subtle Geometric Grid */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(20, 184, 166, 0.14), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.05), transparent 55%),
+        #0b1120;
+      transition: background 0.8s ease;
+      pointer-events: none;
+    }
+
+    .ambient-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, black 35%, transparent 80%);
+      pointer-events: none;
+    }
+
+    /* Stage & 16:9 Landscape Aspect Container */
+    .deck-viewport {
+      position: relative;
+      z-index: 10;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 20px 84px;
+    }
+
+    .slide-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1240px;
+      aspect-ratio: 16 / 9;
+      background: rgba(11, 17, 32, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 22px;
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(20px);
+      overflow: hidden;
+    }
+
+    /* Individual Slides */
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 36px 46px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      transform: translateX(36px) scale(0.985);
+      pointer-events: none;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide.prev {
+      transform: translateX(-36px) scale(0.985);
+    }
+
+    /* Staggered Reveal Animations on Active Slide */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .slide.active .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .slide.active .delay-1 { transition-delay: 0.08s; }
+    .slide.active .delay-2 { transition-delay: 0.16s; }
+    .slide.active .delay-3 { transition-delay: 0.24s; }
+    .slide.active .delay-4 { transition-delay: 0.32s; }
+    .slide.active .delay-5 { transition-delay: 0.40s; }
+
+    /* Frosted Glass Cards */
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(12px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .glass-card-interactive:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.35);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Pulsing Accent Dot */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.65); }
+      50% { box-shadow: 0 0 0 8px rgba(20, 184, 166, 0); }
+    }
+    .pulse-dot {
+      animation: pulseGlow 2.4s infinite;
+    }
+
+    /* Animated Data Wave SVG */
+    @keyframes waveFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .wave-float {
+      animation: waveFloat 6s ease-in-out infinite;
+    }
+
+    /* Monthly Chart Bar Styles */
+    .bar-track-v {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+      cursor: pointer;
+    }
+    .bar-v {
+      width: 78%;
+      max-width: 48px;
+      border-radius: 8px 8px 2px 2px;
+      height: 0%;
+      transition: height 0.75s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease, transform 0.2s ease;
+      position: relative;
+    }
+    .bar-track-v:hover .bar-v {
+      filter: brightness(1.18);
+      transform: scaleX(1.06);
+    }
+    .bar-partial {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.55),
+        rgba(148, 163, 184, 0.55) 6px,
+        rgba(71, 85, 105, 0.4) 6px,
+        rgba(71, 85, 105, 0.4) 12px
+      );
+      border: 1.5px dashed rgba(203, 213, 225, 0.65);
+    }
+    .bar-tooltip {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      z-index: 30;
+    }
+    .bar-track-v:hover .bar-tooltip,
+    .bar-track-v.selected .bar-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Horizontal Bar Growth */
+    .h-bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Bottom Floating Glass Control Dock */
+    .control-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(16px);
+    }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.1s ease;
+    }
+    .dock-btn:hover:not(:disabled) {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #ffffff;
+    }
+    .dock-btn.active {
+      background: rgba(20, 184, 166, 0.25);
+      border-color: rgba(20, 184, 166, 0.55);
+      color: #5eead4;
+    }
+    .dock-btn:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+
+    .dot-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px;
+    }
+    .dot-item {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .dot-item.active {
+      width: 24px;
+      background: linear-gradient(90deg, #3b82f6, #14b8a6);
+    }
+
+    /* Filter Buttons */
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-btn.active {
+      background: #3b82f6;
+      border-color: #60a5fa;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    /* Overlays: Grid Overview & Speaker Notes */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .overlay-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .notes-drawer {
+      position: fixed;
+      right: 20px;
+      bottom: 80px;
+      width: 390px;
+      max-width: calc(100vw - 40px);
+      z-index: 55;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(16px);
+      transform: translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .notes-drawer.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Interactive Priority Cards */
+    .priority-card {
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .priority-card.dimmed {
+      opacity: 0.42;
+      transform: scale(0.985);
+    }
+    .priority-card.focused {
+      transform: translateY(-4px) scale(1.015);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Clean 16:9 Landscape PDF Export */
+    @media print {
+      html, body {
+        background: #0b1120 !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .control-dock, .overlay-backdrop, .notes-drawer, .ambient-grid {
+        display: none !important;
+      }
+      .deck-viewport {
+        display: block;
+        padding: 0;
+        height: auto;
+        width: auto;
+      }
+      .slide-stage {
+        max-width: none;
+        aspect-ratio: auto;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+        background: transparent;
+      }
+      .slide {
+        position: relative !important;
+        opacity: 1 !important;
+        transform: none !important;
+        pointer-events: auto !important;
+        width: 100vw;
+        height: 100vh;
+        page-break-after: always;
+        break-after: page;
+        background: #0b1120 !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      @page {
+        size: landscape;
+        margin: 0;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .slide { padding: 18px 20px; }
+      .dock-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Background Layers -->
+  <div class="ambient-bg" id="ambientBg"></div>
+  <div class="ambient-grid"></div>
+
+  <!-- Main Presentation Stage -->
+  <div class="deck-viewport" id="deckViewport">
+    <main class="slide-stage" id="slideStage" aria-live="polite">
+
+      <!-- SLIDE 1: TITLE / COVER -->
+      <section class="slide active" data-slide="1" data-title="Cover">
+        <div class="flex items-center justify-between reveal">
+          <span class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-[0.14em] uppercase bg-teal-500/10 border border-teal-400/30 text-teal-300">
+            <span class="w-2 h-2 rounded-full bg-teal-400 pulse-dot"></span>
+            Management Briefing · Weekly Review
+          </span>
+          <span class="text-xs font-semibold tracking-wider uppercase text-slate-400">
+            5–10 Min Executive Overview
+          </span>
+        </div>
+
+        <div class="grid grid-cols-12 gap-6 items-center my-auto">
+          <div class="col-span-12 lg:col-span-7 reveal delay-1">
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] text-white">
+              Online Retail<br />
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-teal-300 to-emerald-400">
+                Performance &amp; Data Intelligence
+              </span>
+            </h1>
+            <p class="mt-5 text-lg sm:text-xl text-slate-300 font-normal max-w-xl leading-relaxed">
+              Visual highlights, key risks, and priority actions in 5–10 minutes
+            </p>
+            <div class="w-20 h-1.5 rounded-full bg-gradient-to-r from-blue-500 to-teal-400 mt-7"></div>
+          </div>
+
+          <!-- Abstract Animated Data-Wave SVG Visual -->
+          <div class="hidden lg:flex col-span-5 items-center justify-center reveal delay-2">
+            <div class="relative w-full max-w-md wave-float">
+              <svg viewBox="0 0 420 280" class="w-full h-auto drop-shadow-[0_20px_50px_rgba(59,130,246,0.28)]">
+                <defs>
+                  <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.85" />
+                    <stop offset="100%" stop-color="#14b8a6" stop-opacity="0.95" />
+                  </linearGradient>
+                  <linearGradient id="waveFill1" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="#0b1120" stop-opacity="0.0" />
+                  </linearGradient>
+                  <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.7" />
+                    <stop offset="100%" stop-color="#14b8a6" stop-opacity="0.85" />
+                  </linearGradient>
+                </defs>
+                <!-- Subtle horizontal grid lines -->
+                <g stroke="rgba(148,163,184,0.14)" stroke-width="1" stroke-dasharray="4 6">
+                  <line x1="20" y1="60" x2="400" y2="60" />
+                  <line x1="20" y1="120" x2="400" y2="120" />
+                  <line x1="20" y1="180" x2="400" y2="180" />
+                  <line x1="20" y1="240" x2="400" y2="240" />
+                </g>
+                <!-- Area under curve -->
+                <path d="M 20 210 C 80 185, 110 135, 165 148 C 220 160, 250 110, 310 68 C 345 45, 375 82, 400 96 L 400 245 L 20 245 Z"
+                      fill="url(#waveFill1)" />
+                <!-- Main glowing line -->
+                <path d="M 20 210 C 80 185, 110 135, 165 148 C 220 160, 250 110, 310 68 C 345 45, 375 82, 400 96"
+                      fill="none" stroke="url(#waveGrad1)" stroke-width="4" stroke-linecap="round" />
+                <!-- Secondary accent curve -->
+                <path d="M 20 226 C 90 215, 130 175, 190 190 C 250 205, 290 135, 340 120 C 370 112, 385 135, 400 142"
+                      fill="none" stroke="url(#waveGrad2)" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+                <!-- Data nodes -->
+                <circle cx="165" cy="148" r="5" fill="#3b82f6" stroke="#0b1120" stroke-width="2" />
+                <circle cx="310" cy="68" r="7" fill="#14b8a6" stroke="#ffffff" stroke-width="2.5" />
+                <circle cx="310" cy="68" r="14" fill="none" stroke="#14b8a6" stroke-width="1.5" opacity="0.45" />
+                <text x="310" y="45" text-anchor="middle" fill="#5eead4" font-size="11" font-weight="700">Nov Peak · £1.51M</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/60 pt-4 reveal delay-3">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-slate-200">
+            <span class="px-3 py-1.5 rounded-full bg-white/5 border border-slate-600/50">Period: 01 Dec 2010 – 09 Dec 2011</span>
+            <span class="px-3 py-1.5 rounded-full bg-white/5 border border-slate-600/50">541,909 Records</span>
+            <span class="px-3 py-1.5 rounded-full bg-white/5 border border-slate-600/50">38 Countries</span>
+            <span class="px-3 py-1.5 rounded-full bg-white/5 border border-slate-600/50">Currency: GBP (£)</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">Press <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">→</kbd> or <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">G</kbd> for grid</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: HEADLINE KPIs -->
+      <section class="slide" data-slide="2" data-title="Headline KPIs">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-700/60 pb-3 reveal">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-400">02 · Executive Snapshot</p>
+            <h2 class="text-3xl font-extrabold text-white mt-0.5 tracking-tight">Headline KPIs at a Glance</h2>
+          </div>
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500/15 border border-amber-400/35 text-amber-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Gross positive-line proxy — not audited net revenue.
+          </span>
+        </div>
+
+        <!-- 4 Hero Count-Up KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 my-auto">
+          <div class="glass-card glass-card-interactive p-6 border-t-4 border-t-blue-500 flex flex-col justify-between reveal delay-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Positive Sales Proxy</span>
+            <div class="text-4xl xl:text-5xl font-extrabold text-white my-3 tracking-tight tabular-nums">
+              £<span class="count-up" data-target="10.67" data-decimals="2">0.00</span>M
+            </div>
+            <div class="text-xs text-blue-300/90 font-semibold">£10,666,685 exact proxy</div>
+            <div class="text-[11px] text-slate-400 mt-1">Excl. returns &amp; cancellations</div>
+          </div>
+
+          <div class="glass-card glass-card-interactive p-6 border-t-4 border-t-teal-400 flex flex-col justify-between reveal delay-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Positive-Line Invoices</span>
+            <div class="text-4xl xl:text-5xl font-extrabold text-white my-3 tracking-tight tabular-nums">
+              <span class="count-up" data-target="19960" data-decimals="0">0</span>
+            </div>
+            <div class="text-xs text-teal-300/90 font-semibold">Distinct invoice numbers</div>
+            <div class="text-[11px] text-slate-400 mt-1">Filtered sales subset</div>
+          </div>
+
+          <div class="glass-card glass-card-interactive p-6 border-t-4 border-t-blue-400 flex flex-col justify-between reveal delay-3">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Units Sold</span>
+            <div class="text-4xl xl:text-5xl font-extrabold text-white my-3 tracking-tight tabular-nums">
+              <span class="count-up" data-target="5.59" data-decimals="2">0.00</span>M
+            </div>
+            <div class="text-xs text-blue-300/90 font-semibold">5,588,376 total units</div>
+            <div class="text-[11px] text-slate-400 mt-1">Not net of returns</div>
+          </div>
+
+          <div class="glass-card glass-card-interactive p-6 border-t-4 border-t-teal-400 flex flex-col justify-between reveal delay-4">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Known Customer IDs</span>
+            <div class="text-4xl xl:text-5xl font-extrabold text-white my-3 tracking-tight tabular-nums">
+              <span class="count-up" data-target="4372" data-decimals="0">0</span>
+            </div>
+            <div class="text-xs text-teal-300/90 font-semibold">Distinct non-missing IDs</div>
+            <div class="text-[11px] text-slate-400 mt-1">Across full dataset</div>
+          </div>
+        </div>
+
+        <!-- Secondary Stat Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 reveal delay-5">
+          <div class="glass-card px-4 py-3 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mean Invoice</span>
+            <span class="text-xl font-extrabold text-blue-300 tabular-nums">£534</span>
+          </div>
+          <div class="glass-card px-4 py-3 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Median Invoice</span>
+            <span class="text-xl font-extrabold text-teal-300 tabular-nums">£304</span>
+          </div>
+          <div class="glass-card px-4 py-3 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Countries</span>
+            <span class="text-xl font-extrabold text-white tabular-nums">38</span>
+          </div>
+          <div class="glass-card px-4 py-3 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Rows</span>
+            <span class="text-xl font-extrabold text-white tabular-nums">541,909</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: MONTHLY SALES TRAJECTORY -->
+      <section class="slide" data-slide="3" data-title="Monthly Trajectory">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-700/60 pb-3 reveal">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-400">03 · Activity Over Time</p>
+            <h2 class="text-3xl font-extrabold text-white mt-0.5 tracking-tight">Monthly Sales Trajectory</h2>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-semibold text-slate-300">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-500"></span> Regular</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-gradient-to-t from-teal-500 to-amber-400"></span> Autumn Peak</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border border-dashed border-slate-400 bg-slate-600/40"></span> Partial*</span>
+          </div>
+        </div>
+
+        <div class="glass-card p-6 my-auto flex flex-col justify-between reveal delay-1" style="height: 64%;">
+          <div class="flex items-end gap-2 h-full pt-10 pb-2 border-b border-slate-700/80" id="monthlyChartContainer">
+            <!-- Bars injected by JS -->
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-slate-400">
+            <span id="monthlySelectedReadout" class="font-semibold text-teal-300">Hover or click any bar to inspect exact GBP value</span>
+            <span>Peak: <strong class="text-amber-300">2011-11 (£1,509,496)</strong> · *2011-12 ends 9 Dec</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 bg-teal-500/10 border border-teal-400/25 border-l-4 border-l-teal-400 px-5 py-3 rounded-r-xl reveal delay-2">
+          <span class="w-7 h-7 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold text-sm shrink-0">↗</span>
+          <p class="text-sm text-slate-200">
+            <strong class="text-white">Strong autumn surge (Sep–Nov 2011):</strong> Positive-line value nearly doubles from £759k (Aug) to <strong>£1.51M (Nov)</strong>. <span class="text-amber-300 font-semibold">Dec 2011 is incomplete</span> (ends 9 Dec).
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: GEOGRAPHIC MARKET MIX -->
+      <section class="slide" data-slide="4" data-title="Geographic Mix">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-700/60 pb-3 reveal">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-400">04 · Market Concentration</p>
+            <h2 class="text-3xl font-extrabold text-white mt-0.5 tracking-tight">Geographic Market Mix</h2>
+          </div>
+          <span class="text-xs font-semibold text-slate-400">Top 8 of 38 markets by positive-line value</span>
+        </div>
+
+        <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+          <!-- Animated SVG Donut -->
+          <div class="col-span-12 lg:col-span-5 glass-card p-6 flex flex-col items-center justify-center text-center reveal delay-1">
+            <svg viewBox="0 0 220 220" class="w-48 h-48">
+              <circle cx="110" cy="110" r="82" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="26"></circle>
+              <circle id="ukDonutArc" cx="110" cy="110" r="82" fill="none" stroke="url(#donutGrad)" stroke-width="26"
+                      stroke-dasharray="0 515.22" stroke-linecap="round"
+                      transform="rotate(-90 110 110)"
+                      style="transition: stroke-dasharray 1s cubic-bezier(0.22,1,0.36,1);"></circle>
+              <defs>
+                <linearGradient id="donutGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#3b82f6" />
+                  <stop offset="100%" stop-color="#14b8a6" />
+                </linearGradient>
+              </defs>
+              <text x="110" y="106" text-anchor="middle" font-size="38" font-weight="800" fill="#f8fafc">84.6%</text>
+              <text x="110" y="129" text-anchor="middle" font-size="12" font-weight="600" fill="#94a3b8">United Kingdom</text>
+            </svg>
+            <div class="flex items-center gap-5 mt-3 text-xs font-semibold">
+              <span class="inline-flex items-center gap-1.5 text-slate-200"><span class="w-3 h-3 rounded-sm bg-blue-500"></span> UK (£9.03M)</span>
+              <span class="inline-flex items-center gap-1.5 text-slate-400"><span class="w-3 h-3 rounded-sm bg-slate-600"></span> Rest of World (15.4%)</span>
+            </div>
+          </div>
+
+          <!-- Top 8 Horizontal Bars -->
+          <div class="col-span-12 lg:col-span-7 glass-card p-5 flex flex-col justify-center gap-3 reveal delay-2" id="geoChartContainer">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 bg-amber-500/10 border border-amber-400/25 border-l-4 border-l-amber-400 px-5 py-3 rounded-r-xl reveal delay-3">
+          <span class="w-7 h-7 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center font-bold text-sm shrink-0">!</span>
+          <p class="text-sm text-slate-200">
+            <strong class="text-white">Heavy UK concentration:</strong> Revenue rankings ≠ profitability — the dataset contains no shipping, marketing, tax, or margin cost data.
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: TOP DESCRIPTIONS (INTERACTIVE FILTER) -->
+      <section class="slide" data-slide="5" data-title="Product Mix">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-700/60 pb-3 reveal">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-400">05 · Unclassified Descriptions</p>
+            <h2 class="text-3xl font-extrabold text-white mt-0.5 tracking-tight">Top Descriptions &amp; Fee Mix</h2>
+          </div>
+          <!-- Interactive Filter Toggle -->
+          <div class="flex items-center gap-2" role="group" aria-label="Filter descriptions">
+            <button class="filter-btn active" data-filter="all">All Top 8</button>
+            <button class="filter-btn" data-filter="merch">Merchandise Only</button>
+            <button class="filter-btn" data-filter="fee">Non-Merchandise / Fees</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-5 my-auto flex flex-col justify-center gap-3 reveal delay-1" id="productChartContainer" style="min-height: 60%;">
+          <!-- Injected by JS -->
+        </div>
+
+        <div class="flex items-center gap-4 bg-rose-500/10 border border-rose-400/25 border-l-4 border-l-rose-400 px-5 py-3 rounded-r-xl reveal delay-2">
+          <span class="w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold text-sm shrink-0">⚠</span>
+          <p class="text-sm text-slate-200">
+            <strong class="text-white">Classify non-product codes before publishing product KPIs.</strong> Postage and manual adjustments appear among the highest-value lines.
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: CUSTOMER VISIBILITY & DATA QUALITY RISKS -->
+      <section class="slide" data-slide="6" data-title="Data Quality">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-700/60 pb-3 reveal">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-400">06 · Reliability &amp; Coverage</p>
+            <h2 class="text-3xl font-extrabold text-white mt-0.5 tracking-tight">Customer Visibility &amp; Data Quality Risks</h2>
+          </div>
+          <span class="text-xs font-semibold text-slate-400">Observed across 541,909 records</span>
+        </div>
+
+        <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+          <!-- Left: Animated Ring Gauge -->
+          <div class="col-span-12 lg:col-span-5 glass-card p-6 flex flex-col items-center justify-center text-center reveal delay-1">
+            <svg viewBox="0 0 220 220" class="w-44 h-44">
+              <circle cx="110" cy="110" r="82" fill="none" stroke="rgba(20,184,166,0.28)" stroke-width="24"></circle>
+              <circle id="missingGaugeArc" cx="110" cy="110" r="82" fill="none" stroke="#f43f5e" stroke-width="24"
+                      stroke-dasharray="0 515.22" stroke-linecap="round"
+                      transform="rotate(-90 110 110)"
+                      style="transition: stroke-dasharray 1s cubic-bezier(0.22,1,0.36,1);"></circle>
+              <text x="110" y="106" text-anchor="middle" font-size="34" font-weight="800" fill="#fb7185">24.93%</text>
+              <text x="110" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="#94a3b8" letter-spacing="0.06em">MISSING IDs</text>
+            </svg>
+            <div class="mt-2 text-sm font-bold text-white">135,080 of 541,909 rows</div>
+            <div class="text-xs text-teal-300 font-semibold mt-1">75.07% Identified (4,372 unique IDs)</div>
+          </div>
+
+          <!-- Right: 2x2 Interactive Risk Cards -->
+          <div class="col-span-12 lg:col-span-7 grid grid-cols-2 gap-4 reveal delay-2">
+            <div class="glass-card glass-card-interactive p-5 border-l-4 border-l-amber-400 flex flex-col justify-between">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Negative Quantities</div>
+              <div class="text-3xl font-extrabold text-white my-1.5 tabular-nums">10,624</div>
+              <p class="text-xs text-slate-400 leading-relaxed">Incl. 9,288 “C”-prefixed cancellation rows / 3,836 invoice IDs.</p>
+            </div>
+
+            <div class="glass-card glass-card-interactive p-5 border-l-4 border-l-blue-400 flex flex-col justify-between">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Exact Duplicate Rows</div>
+              <div class="text-3xl font-extrabold text-white my-1.5 tabular-nums">5,268</div>
+              <p class="text-xs text-slate-400 leading-relaxed">Excess rows; 5,226 in positive-line subset (£24,574 value).</p>
+            </div>
+
+            <div class="glass-card glass-card-interactive p-5 border-l-4 border-l-rose-400 flex flex-col justify-between">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-rose-300">Zero / Negative Price</div>
+              <div class="text-3xl font-extrabold text-white my-1.5 tabular-nums">2,515 <span class="text-base text-rose-400">| 2</span></div>
+              <p class="text-xs text-slate-400 leading-relaxed">2,515 zero-price rows &amp; 2 negative-price adjustment rows.</p>
+            </div>
+
+            <div class="glass-card glass-card-interactive p-5 border-l-4 border-l-teal-400 flex flex-col justify-between">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Missing Descriptions</div>
+              <div class="text-3xl font-extrabold text-white my-1.5 tabular-nums">1,454</div>
+              <p class="text-xs text-slate-400 leading-relaxed">Unclassified product activity requiring master-data mapping.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 bg-slate-800/70 border border-slate-600/50 border-l-4 border-l-rose-400 px-5 py-3 rounded-r-xl reveal delay-3">
+          <p class="text-sm text-slate-200">
+            <strong class="text-white">Governance Rule:</strong> Retain raw data — reconcile with Finance before cleaning. (Rows can carry multiple flags.)
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: SUPPORTED VS NOT SUPPORTED -->
+      <section class="slide" data-slide="7" data-title="Analytical Scope">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-700/60 pb-3 reveal">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-400">07 · Decision Boundaries</p>
+            <h2 class="text-3xl font-extrabold text-white mt-0.5 tracking-tight">What This Data Can &amp; Cannot Tell Us</h2>
+          </div>
+          <span class="text-xs font-semibold text-slate-400">Clear scope prevents over-interpretation</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+          <!-- Supported Column -->
+          <div class="glass-card p-6 border-t-4 border-t-teal-400 reveal delay-1">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="text-xl font-extrabold text-teal-300">Supported by Dataset</h3>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-teal-500/15 text-teal-300 border border-teal-400/30">Ready Now</span>
+            </div>
+            <ul class="space-y-4 text-sm text-slate-200">
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold shrink-0">✓</span><span>Sales-line volumes &amp; proxies</span></li>
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold shrink-0">✓</span><span>Monthly trends &amp; patterns</span></li>
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold shrink-0">✓</span><span>Country &amp; description rankings</span></li>
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold shrink-0">✓</span><span>Known-customer purchasing</span></li>
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold shrink-0">✓</span><span>Data-quality flags</span></li>
+            </ul>
+          </div>
+
+          <!-- Not Supported Column -->
+          <div class="glass-card p-6 border-t-4 border-t-rose-400 reveal delay-2">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="text-xl font-extrabold text-rose-300">Not Supported Without More Data</h3>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-rose-500/15 text-rose-300 border border-rose-400/30">Gaps</span>
+            </div>
+            <ul class="space-y-4 text-sm text-slate-200">
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold shrink-0">✕</span><span>Gross / net profit <span class="text-slate-400">(no COGS)</span></span></li>
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold shrink-0">✕</span><span>Inventory &amp; stockouts</span></li>
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold shrink-0">✕</span><span>Marketing ROI / CAC</span></li>
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold shrink-0">✕</span><span>Return reasons &amp; satisfaction</span></li>
+              <li class="flex items-center gap-3.5"><span class="w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold shrink-0">✕</span><span>Audited net revenue</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="text-xs text-slate-400 text-center reveal delay-3">
+          Use operational proxies for directional decisions; pair with Finance &amp; Supply Chain systems for official KPIs.
+        </div>
+      </section>
+
+      <!-- SLIDE 8: PRIORITY ACTIONS & NEXT STEPS -->
+      <section class="slide" data-slide="8" data-title="Priority Actions">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-700/60 pb-3 reveal">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-400">08 · Action Roadmap</p>
+            <h2 class="text-3xl font-extrabold text-white mt-0.5 tracking-tight">Priority Actions &amp; Next Steps</h2>
+          </div>
+          <span class="text-xs font-semibold text-slate-400">Click any tier to spotlight</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 my-auto items-stretch" id="priorityGrid">
+          <!-- P1 Critical -->
+          <div class="glass-card priority-card p-6 border-t-4 border-t-rose-500 flex flex-col reveal delay-1" data-tier="p1">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-400/30">P1 · Critical</span>
+              <span class="text-xs text-slate-400 font-semibold">Immediate</span>
+            </div>
+            <ul class="space-y-3.5 text-sm text-slate-200 flex-1 mt-2">
+              <li class="flex gap-2.5"><span class="text-rose-400 font-bold">•</span><span><strong>Reconcile sales &amp; cancellations</strong><br /><span class="text-xs text-slate-400">Finance + Sales Ops</span></span></li>
+              <li class="flex gap-2.5"><span class="text-rose-400 font-bold">•</span><span><strong>Validate 5,268 duplicate rows</strong><br /><span class="text-xs text-slate-400">Data Eng + Finance</span></span></li>
+              <li class="flex gap-2.5"><span class="text-rose-400 font-bold">•</span><span><strong>Resolve 24.9% missing Customer IDs</strong><br /><span class="text-xs text-slate-400">CRM / Ops</span></span></li>
+            </ul>
+          </div>
+
+          <!-- P2 Near-Term -->
+          <div class="glass-card priority-card p-6 border-t-4 border-t-amber-400 flex flex-col reveal delay-2" data-tier="p2">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-400/30">P2 · Near-Term</span>
+              <span class="text-xs text-slate-400 font-semibold">Next 30 Days</span>
+            </div>
+            <ul class="space-y-3.5 text-sm text-slate-200 flex-1 mt-2">
+              <li class="flex gap-2.5"><span class="text-amber-400 font-bold">•</span><span><strong>Map merchandise vs fees/postage</strong><br /><span class="text-xs text-slate-400">Merchandising</span></span></li>
+              <li class="flex gap-2.5"><span class="text-amber-400 font-bold">•</span><span><strong>Review price/qty anomalies</strong><br /><span class="text-xs text-slate-400">Finance + Ops</span></span></li>
+              <li class="flex gap-2.5"><span class="text-amber-400 font-bold">•</span><span><strong>Assess UK/customer concentration</strong><br /><span class="text-xs text-slate-400">Strategy</span></span></li>
+            </ul>
+          </div>
+
+          <!-- P3 Strategic -->
+          <div class="glass-card priority-card p-6 border-t-4 border-t-teal-400 flex flex-col reveal delay-3" data-tier="p3">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-teal-500/15 text-teal-300 border border-teal-400/30">P3 · Strategic</span>
+              <span class="text-xs text-slate-400 font-semibold">Next Quarter</span>
+            </div>
+            <ul class="space-y-3.5 text-sm text-slate-200 flex-1 mt-2">
+              <li class="flex gap-2.5"><span class="text-teal-400 font-bold">•</span><span><strong>Enrich with costs, inventory &amp; campaigns</strong> for profitability BI<br /><span class="text-xs text-slate-400">Data Office + Supply Chain</span></span></li>
+            </ul>
+            <div class="mt-auto pt-3 border-t border-slate-700/60 text-xs text-teal-300 font-semibold">
+              Unlocks margin, stockout &amp; ROI tracking
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-blue-600/20 via-teal-500/20 to-blue-600/20 border border-teal-400/30 px-5 py-3 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs font-bold reveal delay-4">
+          <span class="text-white">Next Step: Governed Management Dashboard (Commercial · Customer · Controls)</span>
+          <span class="text-teal-300">Questions &amp; Discussion →</span>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- FLOATING GLASS CONTROL DOCK -->
+  <nav class="control-dock" aria-label="Presentation controls">
+    <button class="dock-btn" id="prevBtn" aria-label="Previous slide">← <span class="dock-label">Prev</span></button>
+    <div class="dot-nav" id="dotNav" aria-label="Slide jump dots"></div>
+    <span class="text-xs font-bold tabular-nums text-slate-200 min-w-[46px] text-center" id="slideCounter">01 / 08</span>
+    <button class="dock-btn" id="nextBtn" aria-label="Next slide"><span class="dock-label">Next</span> →</button>
+    <div class="w-px h-5 bg-slate-700/80 mx-0.5"></div>
+    <button class="dock-btn" id="gridBtn" title="Grid Overview (G)">⊞ <span class="dock-label">Grid</span></button>
+    <button class="dock-btn" id="notesBtn" title="Speaker Notes (N)">▤ <span class="dock-label">Notes</span></button>
+    <button class="dock-btn" id="fullscreenBtn" title="Fullscreen (F)">⛶ <span class="dock-label">Full</span></button>
+  </nav>
+
+  <!-- SPEAKER NOTES DRAWER -->
+  <aside class="notes-drawer" id="notesDrawer" aria-label="Speaker Notes">
+    <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5 mb-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+        <h3 class="text-xs font-bold uppercase tracking-widest text-teal-300">Speaker Notes · <span id="notesSlideLabel">Slide 01</span></h3>
+      </div>
+      <button class="text-slate-400 hover:text-white text-sm font-bold px-2" id="closeNotesBtn" aria-label="Close speaker notes">✕</button>
+    </div>
+    <p class="text-sm text-slate-200 leading-relaxed" id="notesContent"></p>
+    <div class="mt-3 pt-2.5 border-t border-slate-700/60 flex justify-between text-[11px] text-slate-400">
+      <span>Target pace: 30–60 sec / slide</span>
+      <span>Shortcut: <kbd class="px-1 rounded bg-slate-800 border border-slate-600">N</kbd></span>
+    </div>
+  </aside>
+
+  <!-- GRID OVERVIEW OVERLAY -->
+  <div class="overlay-backdrop" id="gridOverlay" aria-label="Slide overview grid">
+    <div class="w-full max-w-5xl flex items-center justify-between mb-6">
+      <div>
+        <h2 class="text-xl font-extrabold text-white">Slide Overview</h2>
+        <p class="text-xs text-slate-400">Click any slide thumbnail to jump directly (or press Esc)</p>
+      </div>
+      <button class="dock-btn" id="closeGridBtn">✕ Close</button>
+    </div>
+    <div class="w-full max-w-5xl grid grid-cols-2 md:grid-cols-4 gap-4" id="gridThumbs"></div>
+  </div>
+
+  <script>
+    // ---------------- VERIFIED DATA ----------------
+    const monthlyData = [
+      { month: "2010-12", short: "Dec'10", val: 823746,  label: "£824k",  kind: "regular" },
+      { month: "2011-01", short: "Jan",    val: 691365,  label: "£691k",  kind: "regular" },
+      { month: "2011-02", short: "Feb",    val: 523632,  label: "£524k",  kind: "regular" },
+      { month: "2011-03", short: "Mar",    val: 717639,  label: "£718k",  kind: "regular" },
+      { month: "2011-04", short: "Apr",    val: 537809,  label: "£538k",  kind: "regular" },
+      { month: "2011-05", short: "May",    val: 770536,  label: "£771k",  kind: "regular" },
+      { month: "2011-06", short: "Jun",    val: 761740,  label: "£762k",  kind: "regular" },
+      { month: "2011-07", short: "Jul",    val: 719221,  label: "£719k",  kind: "regular" },
+      { month: "2011-08", short: "Aug",    val: 759138,  label: "£759k",  kind: "regular" },
+      { month: "2011-09", short: "Sep",    val: 1058590, label: "£1.06M", kind: "peak" },
+      { month: "2011-10", short: "Oct",    val: 1154979, label: "£1.15M", kind: "peak" },
+      { month: "2011-11", short: "Nov",    val: 1509496, label: "£1.51M", kind: "top" },
+      { month: "2011-12", short: "Dec*",   val: 638793,  label: "£639k*", kind: "partial" }
+    ];
+
+    const geoData = [
+      { name: "United Kingdom", val: "£9,025,222", pct: 84.6, bar: 100, color: "linear-gradient(90deg,#3b82f6,#14b8a6)" },
+      { name: "Netherlands",    val: "£285,446",   pct: 2.7,  bar: 18,  color: "#14b8a6" },
+      { name: "EIRE",           val: "£283,454",   pct: 2.7,  bar: 18,  color: "#14b8a6" },
+      { name: "Germany",        val: "£228,867",   pct: 2.1,  bar: 14,  color: "#38bdf8" },
+      { name: "France",         val: "£209,715",   pct: 2.0,  bar: 13,  color: "#38bdf8" },
+      { name: "Australia",      val: "£138,521",   pct: 1.3,  bar: 9,   color: "#60a5fa" },
+      { name: "Spain",          val: "£61,577",    pct: 0.6,  bar: 4.5, color: "#60a5fa" },
+      { name: "Switzerland",    val: "£57,090",    pct: 0.5,  bar: 4,   color: "#60a5fa" }
+    ];
+
+    const productData = [
+      { name: "DOTCOM POSTAGE",                     val: 206249, fmt: "£206,249", pct: 100,  type: "fee" },
+      { name: "REGENCY CAKESTAND 3 TIER",           val: 174485, fmt: "£174,485", pct: 84.6, type: "merch" },
+      { name: "PAPER CRAFT , LITTLE BIRDIE",        val: 168470, fmt: "£168,470", pct: 81.7, type: "merch" },
+      { name: "WHITE HANGING HEART T-LIGHT HOLDER", val: 106293, fmt: "£106,293", pct: 51.5, type: "merch" },
+      { name: "PARTY BUNTING",                      val: 99504,  fmt: "£99,504",  pct: 48.2, type: "merch" },
+      { name: "JUMBO BAG RED RETROSPOT",            val: 94340,  fmt: "£94,340",  pct: 45.7, type: "merch" },
+      { name: "MEDIUM CERAMIC TOP STORAGE JAR",     val: 81701,  fmt: "£81,701",  pct: 39.6, type: "merch" },
+      { name: "Manual",                             val: 78113,  fmt: "£78,113",  pct: 37.9, type: "fee" }
+    ];
+
+    const speakerNotes = [
+      "Welcome to the weekly briefing. In the next 5–10 minutes we will review headline sales activity, market concentration, product mix caveats, and the data-quality priorities required before publishing official net revenue KPIs.",
+      "Our headline positive-line sales proxy is £10.67M (£10,666,685) across 19,960 invoices and 5.59M units, with 4,372 known customer IDs. Emphasize that this excludes returns/cancellations and is not yet audited net revenue.",
+      "Sales momentum accelerates sharply in autumn 2011, climbing from £759k in August to a peak of £1,509,496 in November. Note that December 2011 is partial data (ends 9 Dec), shown with a dashed bar so it is not misread as a drop.",
+      "The UK accounts for 84.6% (£9.03M) of positive-line value, followed by Netherlands and EIRE at 2.7% each. Ask leadership whether this concentration is intentional, and remind everyone that revenue does not equal profitability without cost data.",
+      "Use the interactive filter buttons here. DOTCOM POSTAGE (£206,249) and Manual (£78,113) are non-merchandise entries mixed into the top descriptions. We should map fees and adjustments separately before reporting product KPIs.",
+      "Almost a quarter of all records (24.93%, or 135,080 rows) lack a CustomerID, limiting retention and LTV analysis. Alongside that, we see negative quantities (10,624 rows), exact duplicates (5,268 excess rows), zero/negative prices, and missing descriptions.",
+      "This slide aligns expectations on analytical scope: we can reliably analyze volume, trends, and rankings today, but we need COGS, inventory, campaign spend, and return reasons to answer margin, stockout, or ROI questions.",
+      "Click each priority tier to focus the discussion: P1 covers immediate finance reconciliation, duplicate audits, and missing ID investigation; P2 maps stock codes and reviews anomalies; P3 enriches data for a governed management dashboard."
+    ];
+
+    const bgThemes = [
+      "radial-gradient(circle at 15% 20%, rgba(59,130,246,0.20), transparent 45%), radial-gradient(circle at 85% 80%, rgba(20,184,166,0.16), transparent 45%), #0b1120",
+      "radial-gradient(circle at 80% 15%, rgba(59,130,246,0.15), transparent 45%), radial-gradient(circle at 15% 85%, rgba(20,184,166,0.13), transparent 45%), #0b1120",
+      "radial-gradient(circle at 75% 30%, rgba(20,184,166,0.18), transparent 48%), radial-gradient(circle at 20% 80%, rgba(245,158,11,0.08), transparent 45%), #0b1120",
+      "radial-gradient(circle at 20% 30%, rgba(59,130,246,0.18), transparent 45%), radial-gradient(circle at 85% 75%, rgba(20,184,166,0.14), transparent 45%), #0b1120",
+      "radial-gradient(circle at 85% 25%, rgba(244,63,94,0.12), transparent 42%), radial-gradient(circle at 15% 80%, rgba(59,130,246,0.15), transparent 45%), #0b1120",
+      "radial-gradient(circle at 25% 50%, rgba(244,63,94,0.14), transparent 45%), radial-gradient(circle at 85% 25%, rgba(245,158,11,0.09), transparent 45%), #0b1120",
+      "radial-gradient(circle at 20% 25%, rgba(20,184,166,0.14), transparent 45%), radial-gradient(circle at 80% 75%, rgba(244,63,94,0.12), transparent 45%), #0b1120",
+      "radial-gradient(circle at 15% 80%, rgba(244,63,94,0.12), transparent 40%), radial-gradient(circle at 50% 20%, rgba(245,158,11,0.09), transparent 40%), radial-gradient(circle at 85% 80%, rgba(20,184,166,0.15), transparent 45%), #0b1120"
+    ];
+
+    // ---------------- DOM REFERENCES ----------------
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const dotNav = document.getElementById("dotNav");
+    const slideCounter = document.getElementById("slideCounter");
+    const ambientBg = document.getElementById("ambientBg");
+    const gridBtn = document.getElementById("gridBtn");
+    const gridOverlay = document.getElementById("gridOverlay");
+    const closeGridBtn = document.getElementById("closeGridBtn");
+    const gridThumbs = document.getElementById("gridThumbs");
+    const notesBtn = document.getElementById("notesBtn");
+    const notesDrawer = document.getElementById("notesDrawer");
+    const closeNotesBtn = document.getElementById("closeNotesBtn");
+    const notesSlideLabel = document.getElementById("notesSlideLabel");
+    const notesContent = document.getElementById("notesContent");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+    let currentSlide = 0;
+
+    // ---------------- BUILD DOTS & GRID THUMBS ----------------
+    dotNav.innerHTML = slides.map((s, i) =>
+      `<button class="dot-item ${i === 0 ? "active" : ""}" data-index="${i}" aria-label="Go to slide ${i + 1}"></button>`
+    ).join("");
+
+    gridThumbs.innerHTML = slides.map((s, i) => `
+      <button class="glass-card glass-card-interactive p-4 text-left flex flex-col justify-between h-28 border border-slate-700/70 hover:border-blue-400" data-jump="${i}">
+        <span class="text-[11px] font-bold uppercase tracking-widest text-teal-400">Slide ${String(i + 1).padStart(2, "0")}</span>
+        <span class="text-sm font-extrabold text-white">${s.dataset.title}</span>
+      </button>
+    `).join("");
+
+    const dots = Array.from(dotNav.querySelectorAll(".dot-item"));
+    dots.forEach(d => d.addEventListener("click", () => goToSlide(Number(d.dataset.index))));
+    gridThumbs.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        goToSlide(Number(btn.dataset.jump));
+        gridOverlay.classList.remove("open");
+        gridBtn.classList.remove("active");
+      });
+    });
+
+    // ---------------- RENDER CHARTS ----------------
+    const monthlyChartContainer = document.getElementById("monthlyChartContainer");
+    const monthlyReadout = document.getElementById("monthlySelectedReadout");
+    const maxMonth = 1509496;
+
+    monthlyChartContainer.innerHTML = monthlyData.map((d, i) => {
+      let cls = "bar-v";
+      let bgStyle = "background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);";
+      let labelColor = "text-slate-400";
+      if (d.kind === "peak") {
+        bgStyle = "background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 100%);";
+        labelColor = "text-teal-300";
+      } else if (d.kind === "top") {
+        bgStyle = "background: linear-gradient(180deg, #fbbf24 0%, #14b8a6 100%); box-shadow: 0 0 22px rgba(20,184,166,0.45);";
+        labelColor = "text-amber-300";
+      } else if (d.kind === "partial") {
+        cls += " bar-partial";
+        bgStyle = "";
+      }
+      const targetH = Math.round((d.val / maxMonth) * 84);
+      return `
+        <div class="bar-track-v" data-idx="${i}" data-target-h="${targetH}">
+          <div class="bar-tooltip">${d.month}: £${d.val.toLocaleString()}${d.kind === "partial" ? " (Partial: ends 9 Dec)" : d.kind === "top" ? " ★ Peak" : ""}</div>
+          <span class="text-[10px] font-bold ${labelColor} mb-1 hidden sm:block">${d.label}</span>
+          <div class="${cls}" style="${bgStyle}" data-h="${targetH}"></div>
+          <span class="text-[10px] font-semibold text-slate-400 mt-1.5">${d.short}</span>
+        </div>`;
+    }).join("");
+
+    monthlyChartContainer.querySelectorAll(".bar-track-v").forEach(track => {
+      const idx = Number(track.dataset.idx);
+      const d = monthlyData[idx];
+      const show = () => {
+        monthlyReadout.innerHTML = `<span class="text-white">${d.month}:</span> £${d.val.toLocaleString()}${d.kind === "partial" ? " <span class='text-amber-300'>(Partial — ends 9 Dec 2011)</span>" : d.kind === "top" ? " <span class='text-amber-300'>★ Peak Month</span>" : ""}`;
+      };
+      track.addEventListener("mouseenter", show);
+      track.addEventListener("click", show);
+    });
+
+    const geoChartContainer = document.getElementById("geoChartContainer");
+    geoChartContainer.innerHTML = geoData.map(d => `
+      <div class="flex items-center gap-3 group">
+        <div class="w-32 text-xs font-bold text-slate-200 truncate group-hover:text-white">${d.name}</div>
+        <div class="flex-1 h-4 bg-slate-800/80 rounded-full overflow-hidden border border-slate-700/50">
+          <div class="h-bar-fill" data-w="${d.bar}" style="background:${d.color};"></div>
+        </div>
+        <div class="w-28 text-right text-xs font-bold tabular-nums text-slate-200">
+          ${d.val} <span class="text-slate-400 font-semibold">(${d.pct}%)</span>
+        </div>
+      </div>`).join("");
+
+    const productChartContainer = document.getElementById("productChartContainer");
+    function renderProducts(filter = "all") {
+      const filtered = productData.filter(d => filter === "all" || d.type === filter);
+      productChartContainer.innerHTML = filtered.map(d => {
+        const isFee = d.type === "fee";
+        const barColor = isFee ? "linear-gradient(90deg,#f43f5e,#fb7185)" : "linear-gradient(90deg,#3b82f6,#14b8a6)";
+        const badge = isFee
+          ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/30 shrink-0">Non-Merchandise</span>`
+          : `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-400/30 shrink-0">Merchandise</span>`;
+        return `
+          <div class="flex items-center gap-4">
+            <div class="w-72 xl:w-80 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-100 truncate">${d.name}</span>
+              ${badge}
+            </div>
+            <div class="flex-1 h-5 bg-slate-800/80 rounded-full overflow-hidden border border-slate-700/50">
+              <div class="h-bar-fill" data-w="${d.pct}" style="background:${barColor};"></div>
+            </div>
+            <div class="w-20 text-right text-xs font-extrabold tabular-nums ${isFee ? "text-rose-300" : "text-teal-300"}">${d.fmt}</div>
+          </div>`;
+      }).join("");
+      requestAnimationFrame(() => {
+        productChartContainer.querySelectorAll(".h-bar-fill").forEach(el => {
+          el.style.width = el.dataset.w + "%";
+        });
+      });
+    }
+    renderProducts("all");
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderProducts(btn.dataset.filter);
+      });
+    });
+
+    // ---------------- PRIORITY CARD SPOTLIGHT ----------------
+    const priorityCards = Array.from(document.querySelectorAll(".priority-card"));
+    let activeTier = null;
+    priorityCards.forEach(card => {
+      card.addEventListener("click", () => {
+        const tier = card.dataset.tier;
+        if (activeTier === tier) {
+          activeTier = null;
+          priorityCards.forEach(c => c.classList.remove("dimmed", "focused"));
+        } else {
+          activeTier = tier;
+          priorityCards.forEach(c => {
+            if (c.dataset.tier === tier) {
+              c.classList.add("focused");
+              c.classList.remove("dimmed");
+            } else {
+              c.classList.add("dimmed");
+              c.classList.remove("focused");
+            }
+          });
+        }
+      });
+    });
+
+    // ---------------- ANIMATION TRIGGERS ----------------
+    function animateCountUps(slideEl) {
+      slideEl.querySelectorAll(".count-up").forEach(el => {
+        const target = parseFloat(el.dataset.target);
+        const decimals = Number(el.dataset.decimals || 0);
+        const duration = 900;
+        const startTime = performance.now();
+        function tick(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = target * eased;
+          el.textContent = decimals > 0
+            ? current.toFixed(decimals)
+            : Math.round(current).toLocaleString();
+          if (progress < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function triggerSlideVisuals(index) {
+      const slideEl = slides[index];
+      animateCountUps(slideEl);
+
+      // Slide 3: Monthly bars
+      if (index === 2) {
+        monthlyChartContainer.querySelectorAll(".bar-v").forEach(b => b.style.height = "0%");
+        setTimeout(() => {
+          monthlyChartContainer.querySelectorAll(".bar-v").forEach((b, i) => {
+            setTimeout(() => { b.style.height = b.dataset.h + "%"; }, i * 35);
+          });
+        }, 80);
+      }
+
+      // Slide 4: Donut + Geo Bars
+      if (index === 3) {
+        const arc = document.getElementById("ukDonutArc");
+        arc.style.strokeDasharray = "0 515.22";
+        geoChartContainer.querySelectorAll(".h-bar-fill").forEach(el => el.style.width = "0%");
+        setTimeout(() => {
+          arc.style.strokeDasharray = "435.88 515.22"; // 84.6%
+          geoChartContainer.querySelectorAll(".h-bar-fill").forEach(el => el.style.width = el.dataset.w + "%");
+        }, 120);
+      }
+
+      // Slide 5: Product Bars
+      if (index === 4) {
+        productChartContainer.querySelectorAll(".h-bar-fill").forEach(el => el.style.width = "0%");
+        setTimeout(() => {
+          productChartContainer.querySelectorAll(".h-bar-fill").forEach(el => el.style.width = el.dataset.w + "%");
+        }, 100);
+      }
+
+      // Slide 6: Missing IDs Ring Gauge (24.93%)
+      if (index === 5) {
+        const gauge = document.getElementById("missingGaugeArc");
+        gauge.style.strokeDasharray = "0 515.22";
+        setTimeout(() => {
+          gauge.style.strokeDasharray = "128.44 515.22"; // 24.93%
+        }, 120);
+      }
+    }
+
+    // ---------------- NAVIGATION ----------------
+    function goToSlide(index) {
+      if (index < 0 || index >= slides.length) return;
+      currentSlide = index;
+      slides.forEach((s, i) => {
+        s.classList.remove("active", "prev");
+        if (i === currentSlide) s.classList.add("active");
+        else if (i < currentSlide) s.classList.add("prev");
+      });
+      dots.forEach((d, i) => d.classList.toggle("active", i === currentSlide));
+      slideCounter.textContent = `${String(currentSlide + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === slides.length - 1;
+      ambientBg.style.background = bgThemes[currentSlide];
+
+      // Update speaker notes
+      notesSlideLabel.textContent = `Slide ${String(currentSlide + 1).padStart(2, "0")} · ${slides[currentSlide].dataset.title}`;
+      notesContent.textContent = speakerNotes[currentSlide];
+
+      triggerSlideVisuals(currentSlide);
+    }
+
+    prevBtn.addEventListener("click", () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener("click", () => goToSlide(currentSlide + 1));
+
+    // Overlays
+    function toggleGrid() {
+      const open = gridOverlay.classList.toggle("open");
+      gridBtn.classList.toggle("active", open);
+    }
+    function toggleNotes() {
+      const open = notesDrawer.classList.toggle("open");
+      notesBtn.classList.toggle("active", open);
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    gridBtn.addEventListener("click", toggleGrid);
+    closeGridBtn.addEventListener("click", toggleGrid);
+    notesBtn.addEventListener("click", toggleNotes);
+    closeNotesBtn.addEventListener("click", toggleNotes);
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+    // Keyboard Support
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") {
+        e.preventDefault();
+        goToSlide(currentSlide + 1);
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        goToSlide(currentSlide - 1);
+      } else if (e.key.toLowerCase() === "g") {
+        toggleGrid();
+      } else if (e.key.toLowerCase() === "n") {
+        toggleNotes();
+      } else if (e.key.toLowerCase() === "f") {
+        toggleFullscreen();
+      } else if (e.key === "Escape") {
+        gridOverlay.classList.remove("open");
+        gridBtn.classList.remove("active");
+        notesDrawer.classList.remove("open");
+        notesBtn.classList.remove("active");
+      }
+    });
+
+    // Touch / Swipe Support
+    let touchStartX = 0;
+    const stage = document.getElementById("slideStage");
+    stage.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    stage.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(dx) > 55) {
+        if (dx < 0) goToSlide(currentSlide + 1);
+        else goToSlide(currentSlide - 1);
+      }
+    }, { passive: true });
+
+    // Initialize
+    goToSlide(0);
+  </script>
+</body>
+</html>
